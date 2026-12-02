@@ -1,0 +1,15 @@
+﻿pandas>=2.2
+numpy>=1.26
+pyarrow>=17.0
+scikit-learn>=1.5
+lightgbm>=4.5
+onnx>=1.16
+onnxmltools>=1.12
+onnxruntime>=1.19
+shap>=0.46
+fastapi>=0.115
+uvicorn[standard]>=0.32
+redis>=5.2
+evidently>=0.7.23
+locust>=2.32
+pytest>=8.3

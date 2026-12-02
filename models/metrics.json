@@ -1,0 +1,23 @@
+{
+  "logistic_regression": {
+    "pr_auc": 0.3209,
+    "recall_at_1pct_fpr": 0.8135,
+    "precision_at_1pct_fpr": 0.2379,
+    "actual_test_fpr": 0.0101,
+    "threshold": 0.848429
+  },
+  "lightgbm": {
+    "pr_auc": 0.9664,
+    "recall_at_1pct_fpr": 0.986,
+    "precision_at_1pct_fpr": 0.3171,
+    "actual_test_fpr": 0.00823,
+    "threshold": 0.000714
+  },
+  "lightgbm_plus_isoforest": {
+    "pr_auc": 0.9647,
+    "recall_at_1pct_fpr": 0.9837,
+    "precision_at_1pct_fpr": 0.3267,
+    "actual_test_fpr": 0.00786,
+    "threshold": 0.000758
+  }
+}
