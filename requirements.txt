@@ -13,3 +13,6 @@ redis>=5.2
 evidently>=0.7.23
 locust>=2.32
 pytest>=8.3
+
+dash>=2.18
+plotly>=5.24
