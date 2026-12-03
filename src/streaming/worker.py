@@ -64,7 +64,6 @@ def main():
                 is_alert = prob >= threshold
                 latency_ms = (time.perf_counter() - t0) * 1000.0
 
-                # Log scored features for Week 3 Evidently drift monitoring
                 client.xadd(
                     "scored_events",
                     {
@@ -75,7 +74,6 @@ def main():
                     maxlen=20000,
                 )
 
-                # Gate async TreeSHAP strictly to flagged transactions
                 if is_alert:
                     alerts += 1
                     client.xadd(

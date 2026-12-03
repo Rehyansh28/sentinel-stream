@@ -65,7 +65,6 @@ def main():
 
     results = {}
 
-    # 1. Baseline: Logistic Regression
     print("\n[1/3] Training Logistic Regression baseline...")
     lr = Pipeline([
         ("scaler", StandardScaler()),
@@ -77,7 +76,6 @@ def main():
     lr_thresh = calibrate_threshold_at_fpr(y_val, lr_val_prob, max_fpr=0.01)
     results["logistic_regression"] = evaluate_predictions(y_test, lr_test_prob, lr_thresh)
 
-    # 2. Primary Model: LightGBM
     print("[2/3] Training LightGBM...")
     pos_weight = float((y_train == 0).sum() / max((y_train == 1).sum(), 1))
     lgbm = lgb.LGBMClassifier(
@@ -103,7 +101,6 @@ def main():
     lgbm_thresh = calibrate_threshold_at_fpr(y_val, lgbm_val_prob, max_fpr=0.01)
     results["lightgbm"] = evaluate_predictions(y_test, lgbm_test_prob, lgbm_thresh)
 
-    # 3. Ensemble Ablation: LightGBM + Isolation Forest anomaly score
     print("[3/3] Training Isolation Forest + LightGBM ablation...")
     rng = np.random.default_rng(42)
     sample_idx = rng.choice(len(X_train), size=min(100_000, len(X_train)), replace=False)
@@ -137,7 +134,6 @@ def main():
     iso_thresh = calibrate_threshold_at_fpr(y_val, iso_val_prob, max_fpr=0.01)
     results["lightgbm_plus_isoforest"] = evaluate_predictions(y_test, iso_test_prob, iso_thresh)
 
-    # Print ablation table
     print("\n=== Test Set Ablation Results (Threshold calibrated at 1% Val FPR) ===")
     for name, m in results.items():
         print(
@@ -147,7 +143,7 @@ def main():
             f"Actual FPR: {m['actual_test_fpr']:.5f}"
         )
 
-    # Save native LightGBM model (for async TreeSHAP) and export to ONNX (for low-latency serving)
+    # Keep native booster for async TreeSHAP; export ONNX for hot-path serving
     lgbm.booster_.save_model(str(models_dir / "fraud_lgbm.txt"))
 
     onnx_path = models_dir / "fraud_lgbm.onnx"
@@ -156,7 +152,6 @@ def main():
     with open(onnx_path, "wb") as f:
         f.write(onnx_model.SerializeToString())
 
-    # Verify ONNX numerical parity against Python LightGBM on 1,000 test rows
     sess = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     input_name = sess.get_inputs()[0].name
     sample_X = X_test[:1000]
@@ -171,7 +166,6 @@ def main():
     print(f"\nONNX Export Parity Check (1,000 rows) | Max abs diff: {max_diff:.2e}")
     assert max_diff < 1e-4, f"ONNX parity failed! max_diff={max_diff}"
 
-    # Persist metrics and serving config
     with open(models_dir / "metrics.json", "w") as f:
         json.dump(results, f, indent=2)
 

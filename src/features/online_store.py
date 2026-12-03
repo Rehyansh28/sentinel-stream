@@ -24,7 +24,6 @@ class RedisFeatureStore:
         return f"card:{cc_num}:txs", f"card:{cc_num}:last"
 
     def compute_and_update(self, tx: dict) -> tuple[np.ndarray, dict]:
-        """Reads past state from Redis, builds the 18-feature vector, then writes the current tx."""
         cc_num = int(tx["cc_num"])
         ts = int(tx["unix_time"])
         amt = float(tx["amt"])
@@ -33,13 +32,12 @@ class RedisFeatureStore:
 
         zset_key, last_key = self._keys(cc_num)
 
-        # 1. Read strictly past transactions (7-day window, exclusive of current timestamp)
+        # Exclusive upper bound matches pandas closed="left"
         pipe = self.client.pipeline()
         pipe.zrangebyscore(zset_key, ts - 7 * 86400, f"({ts}", withscores=True)
         pipe.hgetall(last_key)
         past_txs, last_state = pipe.execute()
 
-        # 2. Compute rolling velocity features
         tx_count_10m = 0.0
         tx_count_24h = 0.0
         amt_sum_24h = 0.0
@@ -60,7 +58,6 @@ class RedisFeatureStore:
         amt_mean_7d = (amt_sum_7d / tx_count_7d) if tx_count_7d > 0 else 0.0
         amt_to_7d_mean_ratio = (amt / (amt_mean_7d + 1e-5)) if amt_mean_7d > 0 else 1.0
 
-        # 3. Compute spatial & impossible-travel features
         dist_from_home_km = haversine_km(
             float(tx["lat"]), float(tx["long"]), merch_lat, merch_lon
         )
@@ -78,7 +75,6 @@ class RedisFeatureStore:
             time_since_last_tx_sec = -1.0
             implied_speed_kmh = 0.0
 
-        # 4. Static & cyclical time features
         dt = datetime.fromtimestamp(ts, tz=timezone.utc)
         try:
             dob_dt = datetime.strptime(str(tx["dob"]), "%Y-%m-%d").replace(tzinfo=timezone.utc)
@@ -108,7 +104,6 @@ class RedisFeatureStore:
             "amt_to_7d_mean_ratio": amt_to_7d_mean_ratio,
         }
 
-        # 5. Update Redis state & prune records older than 7 days
         member_id = f"{ts}:{amt:.2f}:{uuid.uuid4().hex[:8]}"
         write_pipe = self.client.pipeline()
         write_pipe.zadd(zset_key, {member_id: ts})
