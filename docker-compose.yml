@@ -4,9 +4,53 @@
     container_name: sentinel-redis
     ports:
       - "6379:6379"
-    command: ["redis-server", "--appendonly", "yes"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
+
+  api:
+    build: .
+    command: uvicorn src.serving.app:app --host 0.0.0.0 --port 8000 --log-level warning
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  worker:
+    build: .
+    command: python -m src.streaming.worker
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - CONSUMER_NAME=worker-1
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  shap-worker:
+    build: .
+    command: python -m src.monitoring.shap_worker
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  dashboard:
+    build: .
+    command: python -m src.monitoring.dashboard
+    ports:
+      - "8050:8050"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy

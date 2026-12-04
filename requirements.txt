@@ -7,7 +7,7 @@ onnx>=1.16
 onnxmltools>=1.12
 onnxruntime>=1.19
 shap>=0.46
-fastapi>=0.115
+fastapi==0.115.6
 uvicorn[standard]>=0.32
 redis>=5.2
 evidently>=0.7.23
